@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { chunkText } from './chunkText';
+import { extractPlainText } from './extractPlainText';
 
 describe('chunkText', () => {
 	it('rejects non-positive and non-integer chunk lengths', () => {
 		for (const maxChunkLength of [0, -1, 1.5, Number.NaN]) {
-			expect(() => chunkText('doc-1', 'version-1', 'Text.', maxChunkLength))
+			expect(() => chunkText('doc-1', 'version-1', extractPlainText('Test.'), maxChunkLength))
 				.toThrow(RangeError);
 		}
 	});
 
 	it('returns no chunks for empty or whitespace-only input', () => {
-		expect(chunkText('doc-1', 'version-1', '', 100)).toEqual([]);
-		expect(chunkText('doc-1', 'version-1', ' \n\t ', 100)).toEqual([]);
+		expect(chunkText('doc-1', 'version-1', extractPlainText(''), 100)).toEqual([]);
+		expect(chunkText('doc-1', 'version-1', extractPlainText(' \n\t '), 100)).toEqual([]);
 	});
 
 	it('groups paragraphs within the limit and preserves source offsets and IDs', () => {
 		const sourceText = 'First paragraph.\n\nSecond paragraph.';
 
-		expect(chunkText('doc-1', 'version-1', sourceText, 100)).toEqual([
+		expect(chunkText('doc-1', 'version-1', extractPlainText(sourceText), 100)).toEqual([
 			{
 				id: 'version-1:0',
 				documentId: 'doc-1',
@@ -33,7 +34,7 @@ describe('chunkText', () => {
 
 	it('starts a new chunk at a numbered section heading and records its heading', () => {
 		const sourceText = 'Opening text.\n\n1. Scope\n\nThe parties agree.';
-		const chunks = chunkText('doc-1', 'version-1', sourceText, 100);
+		const chunks = chunkText('doc-1', 'version-1', extractPlainText(sourceText), 100);
 
 		expect(chunks).toHaveLength(2);
 		expect(chunks[0].text).toBe('Opening text.');
@@ -44,7 +45,7 @@ describe('chunkText', () => {
 
 	it('splits an overlong paragraph at whitespace without losing its text or offsets', () => {
 		const sourceText = 'Alpha beta gamma delta epsilon';
-		const chunks = chunkText('doc-1', 'version-1', sourceText, 12);
+		const chunks = chunkText('doc-1', 'version-1', extractPlainText(sourceText), 12);
 
 		expect(chunks.map(({ text }) => text).join('')).toBe(sourceText);
 		expect(chunks.every(({ text }) => text.length <= 12)).toBe(true);
@@ -59,7 +60,7 @@ describe('chunkText', () => {
 
 	it('also makes progress through an overlong unbroken token', () => {
 		const sourceText = 'abcdefghijklmnop';
-		const chunks = chunkText('doc-1', 'version-1', sourceText, 5);
+		const chunks = chunkText('doc-1', 'version-1', extractPlainText(sourceText), 5);
 
 		expect(chunks.map(({ text }) => text).join('')).toBe(sourceText);
 		expect(chunks.every(({ text }) => text.length <= 5)).toBe(true);
@@ -67,7 +68,7 @@ describe('chunkText', () => {
 
 	it('retains section metadata when the heading itself is split', () => {
 		const heading = '1. An unusually long heading';
-		const chunks = chunkText('doc-1', 'version-1', `${heading}\n\nBody text.`, 10);
+		const chunks = chunkText('doc-1', 'version-1', extractPlainText(`${heading}\n\nBody text.`), 10);
 
 		expect(chunks.length).toBeGreaterThan(2);
 		expect(chunks.slice(0, -1).map(({ text }) => text).join('')).toBe(heading);
