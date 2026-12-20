@@ -14,9 +14,11 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-		"dev:server": "tsx watch server/index.ts"
+    "dev:server": "tsx watch server/index.ts",
+		"evaluate:retrieval": "tsx server/evaluation/evaluateRetrieval.ts"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "express": "^5.3.0",
     "openai": "^7.79.0",
     "react": "^19.2.0",
