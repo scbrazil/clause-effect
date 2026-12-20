@@ -13,15 +13,17 @@ const evaluateRetrieval = async () => {
 	let reciprocalRankTotal = 0;
 
 	for (const evaluationCase of retrievalEvaluationCases) {
-		const results = await retrieveFromStore(
+		const allResults = await retrieveFromStore(
 			evaluationCase.query,
 			provider,
 			store,
 			[documentId],
-			TOP_K,
+			Number.MAX_SAFE_INTEGER,
 		);
 
-		const relevantResultIndex = results.findIndex(({ chunk }) =>
+		const results = allResults.slice(0, TOP_K);
+
+		const relevantResultIndex = allResults.findIndex(({ chunk }) =>
 			evaluationCase.relevantSectionHeadings.includes(
 				chunk.sectionHeading ?? '',
 			),
@@ -29,20 +31,30 @@ const evaluateRetrieval = async () => {
 
 		const rank = relevantResultIndex + 1;
 
-		if (relevantResultIndex !== -1) {
+		if (relevantResultIndex !== -1 && relevantResultIndex < TOP_K) {
 			hitsAtK++;
 			reciprocalRankTotal += 1 / rank;
 		}
 
 		const rankedSections = results.map(
-			({ chunk, score }, index) =>
-				`${index + 1}. ${chunk.sectionHeading ?? '(no heading)'} (${score.toFixed(3)})`,
-		);
+			({ chunk, score }, index) => {
+				const excerpt = chunk.text.replace(/\s+/g, ' ').trim();
+				const preview = excerpt.length > 180 ? `${excerpt.slice(0, 180)}...` : excerpt;
+
+				return `${index + 1}. ${chunk.sectionHeading ?? '(no heading)'} [${chunk.id}] (${score.toFixed(3)}): ${preview}`;
+			});
 
 		console.log(`\nQuery: ${evaluationCase.query}`);
 		console.log(`Relevant: ${evaluationCase.relevantSectionHeadings.join(', ')}`);
 		console.log(`Ranked: ${rankedSections.join(' | ') || '(no results)'}`);
-		console.log(`Relevant section rank: ${relevantResultIndex === -1 ? 'not in top K' : rank}`);
+		console.log(`Relevant section rank: ${
+			relevantResultIndex === -1
+				? 'not retrieved'
+				: rank <= TOP_K
+					? rank
+					: `${rank} (outside top K)`
+			}`,
+		);
 	};
 
 	const hitRate = hitsAtK / retrievalEvaluationCases.length;
