@@ -22,7 +22,9 @@ const makeRecord = (
 		model: {
 			provider: 'test-provider',
 			model: 'test-model',
+			revision: 'test-v1',
 			dimensions: 2,
+			configuration: {},
 		},
 	},
 });
@@ -69,5 +71,27 @@ describe('InMemoryChunkStore', () => {
 
 		// Validation happens before any record in the batch is saved.
 		await expect(store.getByDocumentIds(['document-1'])).resolves.toEqual([]);
+	});
+
+	it('searches scoped documents and ranks by similarity', async () => {
+		const store = new InMemoryChunkStore();
+		const weakerMatch = makeRecord('chunk-1', 'document-1', 'Weaker match');
+		const bestMatch = makeRecord('chunk-2', 'document-1', 'Best match');
+		const outOfScope = makeRecord('chunk-3', 'document-2', 'Other document');
+
+		weakerMatch.embedding.vector = [1, 0];
+		bestMatch.embedding.vector = [0, 1];
+		outOfScope.embedding.vector = [0, 1];
+
+		await store.save([weakerMatch, bestMatch, outOfScope]);
+
+		const results = await store.search({
+			queryVector: [0, 1],
+			modelInfo: bestMatch.embedding.model,
+			documentIds: ['document-1'],
+			topK: 1,
+		});
+
+		expect(results).toEqual([{ chunk: bestMatch.chunk, score: 1 }]);
 	});
 });

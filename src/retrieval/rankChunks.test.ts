@@ -5,7 +5,9 @@ import { rankChunks } from './rankChunks';
 const modelInfo: EmbeddingModelInfo = {
 	provider: 'test-provider',
 	model: 'test-model',
+	revision: 'test-v1',
 	dimensions: 2,
+	configuration: {},
 };
 
 const embeddedChunks: EmbeddedChunk[] = [
@@ -77,5 +79,23 @@ describe('rankChunks', () => {
 
 		expect(() => rankChunks([1, 0], modelInfo, incompatibleChunks, 1))
 			.toThrow(/incompatible model/);
+	});
+
+	it('rejects chunks with a different revision or configuration', () => {
+		const incompatibleModels = [
+			{ ...modelInfo, revision: 'test-v2' },
+			{ ...modelInfo, configuration: { pooling: 'cls' } },
+		];
+
+		for (const model of incompatibleModels) {
+			expect(() =>
+				rankChunks(
+					[1, 0],
+					modelInfo,
+					[{ ...embeddedChunks[0], model }],
+					1,
+				),
+			).toThrow(/incompatible model/);
+		}
 	});
 });

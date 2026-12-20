@@ -6,7 +6,9 @@ import { retrieveChunks } from './retrieveChunks';
 const modelInfo = {
 	provider: 'test-provider',
 	model: 'test-model',
+	revision: 'test-v1',
 	dimensions: 2,
+	configuration: {},
 };
 
 const chunks: TextChunk[] = [

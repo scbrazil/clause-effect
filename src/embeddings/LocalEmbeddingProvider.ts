@@ -9,18 +9,30 @@ import type {
 
 const MODEL_ID = 'onnx-community/all-MiniLM-L6-v2-ONNX';
 const DIMENSIONS = 384;
+const MODEL_REVISION = 'main';
+const POOLING = 'mean';
+const NORMALIZE = true;
 
 export class LocalEmbeddingProvider implements EmbeddingProvider {
 	readonly modelInfo: EmbeddingModelInfo = {
 		provider: 'huggingface-transformers',
 		model: MODEL_ID,
+		revision: MODEL_REVISION,
 		dimensions: DIMENSIONS,
+		configuration: {
+			pooling: POOLING,
+			normalize: NORMALIZE,
+		},
 	};
 
 	private extractorPromise?: Promise<FeatureExtractionPipeline>;
 
 	private getExtractor(): Promise<FeatureExtractionPipeline> {
-		this.extractorPromise ??= pipeline('feature-extraction', MODEL_ID);
+		this.extractorPromise ??= pipeline(
+			'feature-extraction',
+			MODEL_ID,
+		{ revision: MODEL_REVISION },
+		);
 		return this.extractorPromise;
 	}
 
@@ -35,8 +47,8 @@ export class LocalEmbeddingProvider implements EmbeddingProvider {
 
 		const extractor = await this.getExtractor();
 		const output = await extractor(texts, {
-			pooling: 'mean',
-			normalize: true,
+			pooling: POOLING,
+			normalize: NORMALIZE,
 		});
 		const vectors: unknown = output.tolist();
 

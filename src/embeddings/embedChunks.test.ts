@@ -20,7 +20,9 @@ const makeProvider = (
 	modelInfo: {
 		provider: 'test',
 		model: 'fake-embedding-model',
+		revision: 'test-v1',
 		dimensions,
+		configuration: {}
 	},
 	embedDocuments,
 	embedQuery: async () => [0.1, 0.2],
@@ -49,7 +51,9 @@ describe('embedChunks', () => {
 				model: {
 					provider: 'test',
 					model: 'fake-embedding-model',
+					revision: 'test-v1',
 					dimensions: 2,
+					configuration: {},
 				},
 			},
 			{
@@ -58,7 +62,9 @@ describe('embedChunks', () => {
 				model: {
 					provider: 'test',
 					model: 'fake-embedding-model',
+					revision: 'test-v1',
 					dimensions: 2,
+					configuration: {},
 				},
 			},
 		]);

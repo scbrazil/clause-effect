@@ -1,4 +1,7 @@
-import type { EmbeddedChunk } from "../embeddings/types";
+import type {
+	EmbeddedChunk,
+	EmbeddingModelInfo
+} from "../embeddings/types";
 import type { TextChunk } from "../ingestion/chunkText";
 
 export interface StoredChunk {
@@ -6,7 +9,19 @@ export interface StoredChunk {
 	embedding: EmbeddedChunk;
 }
 
+export interface ChunkSearchOptions {
+	queryVector: number[];
+	modelInfo: EmbeddingModelInfo;
+	documentIds: string[];
+	topK: number;
+}
+
+export interface ChunkSearchResult {
+	chunk: TextChunk;
+	score: number;
+}
+
 export interface ChunkStore {
 	save(records: StoredChunk[]): Promise<void>;
-	getByDocumentIds(documentIds: string[]): Promise<StoredChunk[]>;
+	search(options: ChunkSearchOptions): Promise<ChunkSearchResult[]>;
 }

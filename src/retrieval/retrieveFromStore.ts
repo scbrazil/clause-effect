@@ -1,6 +1,5 @@
 import type { EmbeddingProvider } from '../embeddings/types';
 import type { ChunkStore } from '../storage/ChunkStore';
-import { retrieveChunks } from './retrieveChunks';
 
 export const retrieveFromStore = async (
 	queryText: string,
@@ -9,18 +8,22 @@ export const retrieveFromStore = async (
 	documentIds: string[],
 	topK: number,
 ) => {
-	const requestedDocumentIds = new Set(documentIds);
-	const records = await store.getByDocumentIds(documentIds);
+	if (!queryText.trim()) {
+		throw new RangeError('Query text cannot be empty.');
+	}
 
-	const scopedRecords = records.filter((record) =>
-		requestedDocumentIds.has(record.chunk.documentId),
-	);
+	if (!Number.isInteger(topK) || topK <= 0) {
+		throw new RangeError('topK must be a positive integer.');
+	}
 
-	return retrieveChunks(
-		queryText,
-		provider,
-		scopedRecords.map((record) => record.chunk),
-		scopedRecords.map((record) => record.embedding),
-		topK,
-	);
+	if (documentIds.length === 0) return [];
+
+	const queryVector = await provider.embedQuery(queryText);
+
+	return store.search({
+		queryVector,
+		modelInfo: provider.modelInfo,
+		documentIds,
+		topK
+	});
 };

@@ -30,10 +30,19 @@ export const rankChunks = (
 	const rankedChunks = embeddedChunks.map((embeddedChunk) => {
 		const { model } = embeddedChunk;
 
+		const sameConfiguration =
+			Object.keys(model.configuration).length ===
+				Object.keys(queryModelInfo.configuration).length &&
+			Object.entries(model.configuration).every(
+				([key, value]) => queryModelInfo.configuration[key] === value,
+			);
+
 		if (
 			model.provider !== queryModelInfo.provider ||
 			model.model !== queryModelInfo.model ||
-			model.dimensions !== queryModelInfo.dimensions
+			model.dimensions !== queryModelInfo.dimensions ||
+			model.revision !== queryModelInfo.revision ||
+			!sameConfiguration
 		) {
 			throw new Error(
 				`Chunk ${embeddedChunk.chunkId} was embedded with an incompatible model.`,

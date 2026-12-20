@@ -40,7 +40,11 @@ export class OpenAIEmbeddingProvider implements EmbeddingProvider {
 		this.modelInfo = {
 			provider: 'openai',
 			model,
+			revision: 'provider-managed',
 			dimensions,
+			configuration: {
+				encodingFormat: 'float',
+			},
 		};
 	}
 

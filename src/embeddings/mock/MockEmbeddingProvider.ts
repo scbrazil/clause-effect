@@ -7,7 +7,11 @@ export class MockEmbeddingProvider implements EmbeddingProvider {
 	readonly modelInfo: EmbeddingModelInfo = {
 		provider: 'mock',
 		model: 'keyword-vector-v1',
+		revision: 'v1',
 		dimensions: 3,
+		configuration: {
+			strategy: 'keyword-rules',
+		},
 	};
 
 	async embedDocuments(texts: string[]): Promise<number[][]> {
