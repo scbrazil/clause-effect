@@ -1,10 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { Pool } from "pg";
-
-const DEV_WORKSPACE_ID = '00000000-0000-4000-8000-000000000001';
-const DEV_CONTRACT_ID = '00000000-0000-4000-8000-000000000002';
-const DEV_VERSION_ID = '00000000-0000-4000-8000-000000000003';
+import { MOCK_AGREEMENT_IDS } from "./mockAgreementIds";
 
 export const seedMockAgreementMetadata = async (pool: Pool) => {
 	const agreementUrl = new URL(
@@ -26,14 +23,14 @@ export const seedMockAgreementMetadata = async (pool: Pool) => {
 			`INSERT INTO workspaces (workspace_id, name)
 			VALUES ($1, $2)
 			ON CONFLICT (workspace_id) DO NOTHING`,
-			[DEV_WORKSPACE_ID, 'ClauseEffect local development'],
+			[MOCK_AGREEMENT_IDS.workspaceId, 'ClauseEffect local development'],
 		);
 
     await client.query(
       `INSERT INTO contracts (contract_id, workspace_id, title)
        VALUES ($1, $2, $3)
        ON CONFLICT (contract_id) DO NOTHING`,
-      [DEV_CONTRACT_ID, DEV_WORKSPACE_ID, 'Mock Services Agreement'],
+      [MOCK_AGREEMENT_IDS.contractId, MOCK_AGREEMENT_IDS.workspaceId, 'Mock Services Agreement'],
     );
 
     await client.query(
@@ -49,8 +46,8 @@ export const seedMockAgreementMetadata = async (pool: Pool) => {
        VALUES ($1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (document_version_id) DO NOTHING`,
       [
-        DEV_VERSION_ID,
-        DEV_CONTRACT_ID,
+				MOCK_AGREEMENT_IDS.documentVersionId,
+				MOCK_AGREEMENT_IDS.contractId,
         1,
         'mock-services-agreement.txt',
         'text/plain',
@@ -59,12 +56,34 @@ export const seedMockAgreementMetadata = async (pool: Pool) => {
       ],
     );
 
+		const versionResult = await client.query<{
+			content_sha256: string | null;
+			extracted_text: string;
+		}>(
+			`SELECT content_sha256, extracted_text
+			FROM document_versions
+			WHERE document_version_id = $1`,
+			[MOCK_AGREEMENT_IDS.documentVersionId],
+		)
+
+		const storedVersion = versionResult.rows[0];
+
+		if (!storedVersion) {
+			throw new Error('Could not find the seeded document version.');
+		}
+
+		if (storedVersion.content_sha256?.trim() !== contentHash) {
+			throw new Error(
+				'Mock agreement text changed. Create a new document version or reset the local fixture.',
+			);
+		}
+
 		await client.query('COMMIT');
 
 		return {
-			contractId: DEV_CONTRACT_ID,
-			documentVersionId: DEV_VERSION_ID,
-			extractedText,
+			contractId: MOCK_AGREEMENT_IDS.contractId,
+			documentVersionId: MOCK_AGREEMENT_IDS.documentVersionId,
+			extractedText: storedVersion.extracted_text,
 		};
 	} catch (error) {
 		await client.query('ROLLBACK');

@@ -3,6 +3,7 @@ import type {
 	EmbeddingModelInfo,
 } from '../embeddings/types';
 import { cosineSimilarity } from './cosineSimilarity';
+import { isSameEmbeddingModelInfo } from '../embeddings/isSameEmbeddingModelInfo';
 
 export interface RankedChunk {
 	chunkId: string;
@@ -30,20 +31,7 @@ export const rankChunks = (
 	const rankedChunks = embeddedChunks.map((embeddedChunk) => {
 		const { model } = embeddedChunk;
 
-		const sameConfiguration =
-			Object.keys(model.configuration).length ===
-				Object.keys(queryModelInfo.configuration).length &&
-			Object.entries(model.configuration).every(
-				([key, value]) => queryModelInfo.configuration[key] === value,
-			);
-
-		if (
-			model.provider !== queryModelInfo.provider ||
-			model.model !== queryModelInfo.model ||
-			model.dimensions !== queryModelInfo.dimensions ||
-			model.revision !== queryModelInfo.revision ||
-			!sameConfiguration
-		) {
+		if (!isSameEmbeddingModelInfo(model, queryModelInfo)) {
 			throw new Error(
 				`Chunk ${embeddedChunk.chunkId} was embedded with an incompatible model.`,
 			);

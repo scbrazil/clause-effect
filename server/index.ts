@@ -1,8 +1,13 @@
 import process from 'node:process';
 import { createApp } from './app';
-import { createMockAgreementStore } from './mock/createMockAgreementStore';
+import { MOCK_AGREEMENT_IDS } from './mock/mockAgreementIds';
 import { LocalEmbeddingProvider } from '../src/embeddings/LocalEmbeddingProvider';
+import { PostgresChunkStore } from '../src/storage/PostgresChunkStore';
 import { createPostgresPool } from '../src/storage/createPostgresPool';
+import OpenAI from 'openai';
+import { OpenAIGenerationProvider } from '../src/generation/OpenAIGenerationProvider';
+
+process.loadEnvFile();
 
 const PORT = 3001;
 
@@ -18,13 +23,21 @@ const startServer = async () => {
 	console.log('Connected to PostgreSQL.');
 
 	const provider = new LocalEmbeddingProvider();
-	const { store, documentId } =
-		await createMockAgreementStore(provider);
+	const store = new PostgresChunkStore(pool);
+
+	const apiKey = process.env.OPENAI_API_KEY;
+	const generationModel = process.env.OPENAI_GENERATION_MODEL;
+
+	const generationProvider =
+		apiKey && generationModel
+			? new OpenAIGenerationProvider(new OpenAI({ apiKey }), generationModel)
+			: undefined;
 
 	const app = createApp({
 		store,
 		provider,
-		documentIds: [documentId],
+		generationProvider,
+		documentIds: [MOCK_AGREEMENT_IDS.contractId],
 	});
 
 	app.listen(PORT, '127.0.0.1', () => {
