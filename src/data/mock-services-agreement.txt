@@ -1,0 +1,69 @@
+ILLUSTRATIVE MOCK AGREEMENT — TEST DATA ONLY
+
+All parties, services, terms, and events in this file are fictional and intended only for testing document ingestion and retrieval.
+
+1. Agreement and Services
+
+Northstar Software LLC (Provider) will make its hosted order-management service available to Harborlight Foods Inc. (Customer) during the subscription term. The service lets Customer manage orders, inventory, and location-level reports through a web application.
+
+The features, subscription period, and number of authorized locations are listed in an order form. Provider may update the service, but will not materially reduce its core functionality during a paid subscription term.
+
+2. Availability and Support
+
+Provider will use reasonable efforts to make the service available at least 99.5 percent of each calendar month. Availability excludes scheduled maintenance announced at least 24 hours in advance, emergency maintenance, and outages caused by systems outside Provider's reasonable control.
+
+Customer may contact support by email at any time. Provider will acknowledge a critical service outage within four business hours and other support requests within one business day. These response targets are not promises that every issue will be resolved within those periods.
+
+3. Fees and Payment
+
+Customer will pay the subscription fees stated in the order form. Provider will invoice annually in advance, and payment is due within 30 days after the invoice date. Fees do not include taxes that apply to Customer's purchase, except taxes based on Provider's income.
+
+Customer must describe any disputed invoice in reasonable detail within 15 days after receiving it and must pay all undisputed amounts on time. The parties will work in good faith to resolve a billing dispute. Provider may suspend access for an overdue undisputed amount after giving Customer 10 days' written notice to pay.
+
+4. Confidentiality
+
+Each party may receive nonpublic business, technical, or financial information from the other party. The receiving party will use that information only to perform or receive services under this agreement and will protect it using at least reasonable care.
+
+These duties do not apply to information the receiving party can show was public without a breach, already known without a confidentiality duty, independently developed, or received lawfully from another source. A party may disclose information when required by law after giving advance notice when legally permitted.
+
+5. Customer Data and Security
+
+Customer retains its rights in the business records and other content it submits to the service (Customer Data). Provider may process Customer Data only to provide, secure, and support the service, or as Customer instructs.
+
+Provider will maintain reasonable administrative, technical, and physical safeguards designed to protect Customer Data. Provider will notify Customer without unreasonable delay after confirming unauthorized access to Customer Data in Provider's systems and will share information reasonably needed to investigate and address the incident.
+
+6. Ownership and License
+
+Provider and its licensors retain all rights in the service, software, documentation, and related technology. Customer receives a limited, nonexclusive right to access the service for its internal business during the subscription term, subject to this agreement and the order form.
+
+Customer retains its rights in Customer Data. Customer gives Provider permission to host, copy, and process Customer Data as needed to provide the service. Provider may use suggestions from Customer to improve its products without owing Customer compensation, provided Provider does not disclose Customer's confidential information.
+
+7. Warranties and Disclaimers
+
+Each party represents that it is authorized to enter into this agreement. Provider warrants that the service will operate in all material respects as described in the applicable documentation when used as permitted.
+
+Customer must report a warranty issue with enough detail for Provider to investigate. Provider will use reasonable efforts to correct a verified issue. Except for the express promises in this agreement, the service is provided without additional warranties, to the extent the law permits.
+
+8. Indemnification
+
+Provider will defend Customer against a third-party claim alleging that the unmodified service infringes that third party's intellectual-property rights. Provider will pay damages and reasonable legal costs finally awarded, or amounts agreed in a settlement Provider approves.
+
+Customer will promptly notify Provider of the claim, allow Provider to control the defense and settlement, and provide reasonable cooperation. Provider has no duty for a claim caused by Customer Data, Customer's modification of the service, or use outside the rights granted by this agreement. Customer will defend Provider against a third-party claim that Customer Data unlawfully violates that party's rights, under the same notice and cooperation process.
+
+9. Limitation of Liability
+
+To the extent the law permits, neither party is liable to the other for indirect, incidental, special, exemplary, or consequential damages, or for lost profits or lost business opportunities, arising from this agreement. This limitation applies even if a party was told that such damages were possible.
+
+Except for the excluded claims below, each party's total liability arising from this agreement will not exceed the fees paid or payable under the affected order form during the 12 months before the event giving rise to the claim. The cap does not apply to a party's payment obligations, its indemnification duties, or its intentional misuse of the other party's confidential information.
+
+10. Term and Termination
+
+This agreement begins on the effective date in the first order form and continues for its stated subscription period. It renews for successive one-year periods unless either party gives written notice of nonrenewal at least 60 days before the current period ends.
+
+Either party may terminate for a material breach that remains uncured 30 days after written notice describing the breach. Customer may also terminate if Provider stops offering the service. At termination, Customer's access ends; Provider will make Customer Data available for export for 30 days and then delete it from active systems, subject to routine backup retention.
+
+11. General Terms
+
+The parties are independent contractors. Neither party may assign this agreement without the other's written consent, except as part of a merger or sale of substantially all of its relevant business. This agreement and its order forms are the complete agreement about the service and replace prior discussions on that subject.
+
+Notices must be sent to the contacts and addresses in the applicable order form. This agreement is governed by the laws of the State of Oregon, without regard to its conflict-of-law rules. Changes must be in a writing signed by both parties. If one provision cannot be enforced, the remaining provisions continue to apply.

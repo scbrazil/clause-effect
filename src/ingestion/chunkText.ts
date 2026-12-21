@@ -1,3 +1,5 @@
+import type { ExtractionResult } from "./types";
+
 export interface TextChunk {
 	id: string;
 	documentId: string;
@@ -9,19 +11,19 @@ export interface TextChunk {
 	sectionHeading?: string;
 };
 
-const isSectionHeading = (paragraph: string): boolean =>
-	/^\d+(?:\.\d+)*\.?\s+\S/.test(paragraph.trim());
-
-export const chunkText = (documentId: string, versionId: string, sourceText: string, maxChunkLength: number): TextChunk[] => {
+export const chunkText = (
+	documentId: string,
+	versionId: string,
+	extraction: ExtractionResult,
+	maxChunkLength: number
+): TextChunk[] => {
 	if (!Number.isInteger(maxChunkLength) || maxChunkLength <= 0) {
 		throw new RangeError('Chunk length must be greater than zero.')
 	}
 
-	if (!sourceText.trim()) return [];
+	if (!extraction.text.trim()) return [];
 
-	const paragraphTexts = sourceText.split(/\n\s*\n/);
 	const chunks: TextChunk[] = [];
-	let searchFrom = 0;
 	let currentStartOffset: number | null = null;
 	let currentEndOffset = 0;
 	let currentSectionHeading: string | undefined;
@@ -36,28 +38,25 @@ export const chunkText = (documentId: string, versionId: string, sourceText: str
 			documentId,
 			versionId,
 			index,
-			text: sourceText.slice(currentStartOffset, currentEndOffset),
+			text: extraction.text.slice(currentStartOffset, currentEndOffset),
 			startOffset: currentStartOffset,
 			endOffset: currentEndOffset,
 			sectionHeading: currentSectionHeading,
 		});
 	};
 
-	for (const paragraph of paragraphTexts) {
-		const startOffset = sourceText.indexOf(paragraph, searchFrom);
-		const endOffset = startOffset + paragraph.length;
-		searchFrom = endOffset;
+	for (const block of extraction.blocks) {
+		const { startOffset, endOffset } = block;
+		if (!block.text.trim()) continue;
 
-		if (!paragraph.trim()) continue;
+		const isHeading = block.kind === 'heading';
 
-		const sectionHeading = isSectionHeading(paragraph);
-
-		if (sectionHeading) {
+		if (isHeading) {
 			saveCurrentChunk();
-			currentSectionHeading = paragraph.trim();
+			currentSectionHeading = block.text.trim();
 		}
 
-		if (paragraph.length > maxChunkLength) {
+		if (endOffset - startOffset > maxChunkLength) {
 			saveCurrentChunk();
 			currentStartOffset = null;
 
@@ -70,7 +69,7 @@ export const chunkText = (documentId: string, versionId: string, sourceText: str
 				if (hardEnd < endOffset) {
 					while (
 						segmentEnd > segmentStart &&
-						!/\s/.test(sourceText[segmentEnd - 1])
+						!/\s/.test(extraction.text[segmentEnd - 1])
 					) {
 						segmentEnd--;
 					}
@@ -87,7 +86,7 @@ export const chunkText = (documentId: string, versionId: string, sourceText: str
 					documentId,
 					versionId,
 					index,
-					text: sourceText.slice(segmentStart, segmentEnd),
+					text: extraction.text.slice(segmentStart, segmentEnd),
 					startOffset: segmentStart,
 					endOffset: segmentEnd,
 					sectionHeading: currentSectionHeading,
@@ -99,7 +98,7 @@ export const chunkText = (documentId: string, versionId: string, sourceText: str
 			continue;
 		}
 
-		if (sectionHeading) {
+		if (isHeading) {
 			currentStartOffset = startOffset;
 			currentEndOffset = endOffset;
 			continue;
@@ -111,9 +110,7 @@ export const chunkText = (documentId: string, versionId: string, sourceText: str
 			continue;
 		}
 
-		const candidateLength = endOffset - currentStartOffset;
-
-		if (candidateLength <= maxChunkLength) {
+		if (endOffset - currentStartOffset <= maxChunkLength) {
 			currentEndOffset = endOffset;
 		} else {
 			saveCurrentChunk();
