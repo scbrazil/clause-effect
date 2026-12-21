@@ -14,8 +14,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "dev:server": "tsx watch server/index.ts",
-    "evaluate:retrieval": "tsx server/evaluation/evaluateRetrieval.ts"
+		"dev:server": "tsx watch server/index.ts",
+		"evaluate:retrieval": "tsx server/evaluation/evaluateRetrieval.ts",
+		"seed:mock-agreement": "tsx server/scripts/seedMockAgreement.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
