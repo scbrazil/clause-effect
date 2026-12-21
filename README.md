@@ -25,10 +25,18 @@ The current application is a React and TypeScript front-end prototype for review
 
 ### Run locally
 
+Installation:
 ```sh
 npm install
-npm run dev
 ```
+
+Run development server and linked database
+```sh
+npm run dev:server
+```
+
+NOTE: Local PostgreSQL database must be created
+Default name: clauseeffect_dev
 
 The development server prints the local URL. To run the unit tests, static checks, and production build:
 
