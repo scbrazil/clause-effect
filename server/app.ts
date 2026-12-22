@@ -1,7 +1,7 @@
 import express from 'express';
 import type { EmbeddingProvider } from '../src/embeddings/types';
 import type { ChunkStore } from '../src/storage/ChunkStore';
-import type { GenerationProvider } from '../src/generation/types';
+import type { AnswerVerifier, GenerationProvider } from '../src/generation/types';
 import { createHealthRouter } from './routes/healthRoutes';
 import { createRetrievalRouter } from './routes/retrievalRoutes';
 import { createAnswerRouter } from './routes/answerRoutes';
@@ -11,12 +11,14 @@ interface AppDependencies {
 	provider: EmbeddingProvider;
 	documentIds: string[];
 	generationProvider?: GenerationProvider;
+	answerVerifier?: AnswerVerifier;
 }
 
 export const createApp = ({
 	store,
 	provider,
 	generationProvider,
+	answerVerifier,
 	documentIds,
 }: AppDependencies) => {
 	const app = express();
@@ -33,6 +35,7 @@ export const createApp = ({
 			store,
 			embeddingProvider: provider,
 			generationProvider,
+				answerVerifier,
 			documentIds,
 		})
 	)

@@ -6,6 +6,7 @@ import { PostgresChunkStore } from '../src/storage/PostgresChunkStore';
 import { createPostgresPool } from '../src/storage/createPostgresPool';
 import OpenAI from 'openai';
 import { OpenAIGenerationProvider } from '../src/generation/OpenAIGenerationProvider';
+import { OpenAIAnswerVerifier } from '../src/generation/OpenAIAnswerVerifier';
 
 process.loadEnvFile();
 
@@ -27,16 +28,24 @@ const startServer = async () => {
 
 	const apiKey = process.env.OPENAI_API_KEY;
 	const generationModel = process.env.OPENAI_GENERATION_MODEL;
+	const verificationModel = process.env.OPENAI_VERIFICATION_MODEL;
+	const openAIClient = apiKey ? new OpenAI({ apiKey }) : undefined;
 
 	const generationProvider =
-		apiKey && generationModel
-			? new OpenAIGenerationProvider(new OpenAI({ apiKey }), generationModel)
+		openAIClient && generationModel
+			? new OpenAIGenerationProvider(openAIClient, generationModel)
+			: undefined;
+
+	const answerVerifier =
+		openAIClient && verificationModel
+			? new OpenAIAnswerVerifier(openAIClient, verificationModel)
 			: undefined;
 
 	const app = createApp({
 		store,
 		provider,
 		generationProvider,
+		answerVerifier,
 		documentIds: [MOCK_AGREEMENT_IDS.contractId],
 	});
 

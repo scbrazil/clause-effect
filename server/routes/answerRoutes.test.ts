@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app';
 import type { EmbeddingProvider } from '../../src/embeddings/types';
-import type { GeneratedAnswer, GenerationProvider } from '../../src/generation/types';
+import type {
+	AnswerVerification,
+	AnswerVerifier,
+	GeneratedAnswer,
+	GenerationProvider,
+} from '../../src/generation/types';
 import type { TextChunk } from '../../src/ingestion/chunkText';
 import type {
 	ChunkSearchResult,
@@ -27,6 +32,23 @@ const modelInfo = {
 	configuration: {},
 };
 
+const answerVerification: AnswerVerification = {
+	claims: [
+		{
+			claim: 'Neither party may recover indirect damages.',
+			status: 'unclear',
+			reviewedChunkIds: [chunk.id],
+			evidence: [
+				{
+						spanIds: [`${chunk.id}:sentence:0`],
+					relation: 'context',
+				},
+			],
+			explanation: 'The excerpt does not address whether other remedies apply.',
+		},
+	],
+};
+
 const createTestApp = (
 	searchResults: ChunkSearchResult[] = [{ chunk, score: 0.82 }],
 	includeGenerationProvider = true,
@@ -35,10 +57,13 @@ const createTestApp = (
 		answer: 'The agreement excludes indirect damages.',
 		citedChunkIds: [chunk.id],
 	},
+	includeAnswerVerifier = false,
+	verificationResult: AnswerVerification = answerVerification,
 ) => {
 	const embedQuery = vi.fn(async () => [0.1, 0.2]);
 	const search = vi.fn(async () => searchResults);
 	const generateAnswer = vi.fn(async () => generatedAnswer);
+	const verifyAnswer = vi.fn(async () => verificationResult);
 
 	const embeddingProvider: EmbeddingProvider = {
 		modelInfo,
@@ -52,6 +77,7 @@ const createTestApp = (
 	};
 
 	const generationProvider: GenerationProvider = { generateAnswer };
+	const answerVerifier: AnswerVerifier = { verifyAnswer };
 
 	const app = createApp({
 		store,
@@ -59,10 +85,11 @@ const createTestApp = (
 		generationProvider: includeGenerationProvider
 			? generationProvider
 			: undefined,
+		answerVerifier: includeAnswerVerifier ? answerVerifier : undefined,
 		documentIds: ['contract-1'],
 	});
 
-	return { app, embedQuery, search, generateAnswer };
+	return { app, embedQuery, search, generateAnswer, verifyAnswer };
 };
 
 const postAnswer = async (
@@ -127,6 +154,7 @@ describe('POST /api/answer', () => {
 					score: 0.82,
 				},
 			],
+			verification: { status: 'not_run', claims: [] },
 		});
 
 		expect(embedQuery).toHaveBeenCalledWith(
@@ -147,6 +175,207 @@ describe('POST /api/answer', () => {
 					text: chunk.text,
 				},
 			],
+		});
+	});
+
+	it('returns verification findings with exact source offsets', async () => {
+		const { app, verifyAnswer } = createTestApp(
+			undefined,
+			true,
+			undefined,
+			true,
+		);
+
+		const result = await postAnswer(app, {
+			query: 'What is the liability exclusion?',
+		});
+
+		expect(result.status).toBe(200);
+		expect(result.body).toMatchObject({
+			verification: {
+				status: 'needs_review',
+				claims: [
+					{
+						claim: 'Neither party may recover indirect damages.',
+						status: 'unclear',
+						explanation:
+							'The excerpt does not address whether other remedies apply.',
+						evidence: [
+							{
+								spanIds: [`${chunk.id}:sentence:0`],
+								relation: 'context',
+								spans: [
+									{
+										spanId: `${chunk.id}:sentence:0`,
+										chunkId: chunk.id,
+										documentId: chunk.documentId,
+										versionId: chunk.versionId,
+										sectionHeading: chunk.sectionHeading,
+										text: chunk.text,
+										startOffset: chunk.startOffset,
+										endOffset: chunk.endOffset,
+									},
+								],
+							},
+						],
+					},
+				],
+			},
+		});
+
+		expect(verifyAnswer).toHaveBeenCalledWith({
+			question: 'What is the liability exclusion?',
+			answer: 'The agreement excludes indirect damages.',
+			contextSpans: [
+				{
+					spanId: `${chunk.id}:sentence:0`,
+					chunkId: chunk.id,
+					documentId: chunk.documentId,
+					versionId: chunk.versionId,
+					sectionHeading: chunk.sectionHeading,
+					text: chunk.text,
+					startOffset: chunk.startOffset,
+					endOffset: chunk.endOffset,
+				},
+			],
+		});
+	});
+
+	it('flags a contradicted claim and returns the contradicting passage', async () => {
+		const contradictedVerification: AnswerVerification = {
+			claims: [
+				{
+					claim: 'Customer may recover indirect damages.',
+					status: 'contradicted',
+					reviewedChunkIds: [chunk.id],
+					evidence: [
+						{
+							spanIds: [`${chunk.id}:sentence:0`],
+							relation: 'contradicts',
+						},
+					],
+					explanation:
+						'The excerpt says neither party is liable for indirect damages.',
+				},
+			],
+		};
+
+		const { app } = createTestApp(
+			undefined,
+			true,
+			{
+				status: 'answered',
+				answer: 'Customer may recover indirect damages.',
+				citedChunkIds: [chunk.id],
+			},
+			true,
+			contradictedVerification,
+		);
+
+		const result = await postAnswer(app, {
+			query: 'Can Customer recover indirect damages?',
+		});
+
+		expect(result.status).toBe(200);
+		expect(result.body).toMatchObject({
+			answer: 'Customer may recover indirect damages.',
+			verification: {
+				status: 'needs_review',
+				claims: [
+					{
+						status: 'contradicted',
+						explanation:
+							'The excerpt says neither party is liable for indirect damages.',
+						evidence: [
+							{
+								spanIds: [`${chunk.id}:sentence:0`],
+								relation: 'contradicts',
+								spans: [
+									{
+										spanId: `${chunk.id}:sentence:0`,
+										chunkId: chunk.id,
+										documentId: chunk.documentId,
+										versionId: chunk.versionId,
+										sectionHeading: chunk.sectionHeading,
+										text: chunk.text,
+										startOffset: chunk.startOffset,
+										endOffset: chunk.endOffset,
+									},
+								],
+							},
+						],
+					},
+				],
+			},
+		});
+	});
+
+	it('returns multiple cited spans in original document order', async () => {
+		const repeatedText = `${chunk.text} ${chunk.text}`;
+		const repeatedChunk: TextChunk = {
+			...chunk,
+			text: repeatedText,
+			endOffset: chunk.startOffset + repeatedText.length,
+		};
+		const repeatedVerification: AnswerVerification = {
+			claims: [
+				{
+					claim: 'Neither party may recover indirect damages.',
+					status: 'unclear',
+					reviewedChunkIds: [repeatedChunk.id],
+					evidence: [
+						{
+							spanIds: [
+								`${repeatedChunk.id}:sentence:1`,
+								`${repeatedChunk.id}:sentence:0`,
+							],
+							relation: 'context',
+						},
+					],
+					explanation: 'The quote occurs more than once in the excerpt.',
+				},
+			],
+		};
+		const { app } = createTestApp(
+			[{ chunk: repeatedChunk, score: 0.82 }],
+			true,
+			undefined,
+			true,
+			repeatedVerification,
+		);
+
+		const result = await postAnswer(app, {
+			query: 'What does this section say?',
+		});
+
+		expect(result.status).toBe(200);
+		expect(result.body).toMatchObject({
+			verification: {
+				claims: [
+					{
+						evidence: [
+							{
+								spanIds: [
+									`${repeatedChunk.id}:sentence:0`,
+									`${repeatedChunk.id}:sentence:1`,
+								],
+								spans: [
+									{
+										spanId: `${repeatedChunk.id}:sentence:0`,
+										startOffset: repeatedChunk.startOffset,
+										text: chunk.text,
+									},
+									{
+										spanId: `${repeatedChunk.id}:sentence:1`,
+										startOffset: repeatedChunk.startOffset + chunk.text.length + 1,
+										text: chunk.text,
+									},
+								],
+							},
+						],
+					},
+				],
+			},
 		});
 	});
 
@@ -194,6 +423,7 @@ describe('POST /api/answer', () => {
 				answer: 'The retrieved excerpt does not say who pays.',
 				citedChunkIds: [],
 				sources: [],
+				verification: { status: 'not_run', claims: [] },
 			});
 			expect(generateAnswer).toHaveBeenCalled();
 	});
@@ -230,6 +460,7 @@ describe('POST /api/answer', () => {
 				'I could not find relevant agreement excerpts to answer this question.',
 			citedChunkIds: [],
 			sources: [],
+				verification: { status: 'not_run', claims: [] },
 		});
 		expect(generateAnswer).not.toHaveBeenCalled();
 	});
